@@ -119,6 +119,11 @@ help_print() {
     echo "                               \`export BZ_DATA_COMPONENTS_GIT=\` Your git with cloned bugzilla data. It is practical to put it into ~/.bashrc"
     echo "Examples (SHOW data):"
     echo ""
+    echo "        SEARCH=',Apps QE,' DATA_FILE=./qe-owners.csv qe-owners-manager"
+    echo ""
+    echo "                      ^ Prints only components for group Apps QE."
+    echo ""
+    echo ""
     echo "        MIN_LIMIT=1 MAX_LIMIT=5 SEARCH=',Apps QE,' DATA_FILE=./qe-owners_backup.csv qe-owners-manager"
     echo ""
     echo "                      ^ Prints data only for group Apps QE, only 1-5 records."
@@ -157,6 +162,11 @@ help_print() {
     echo "        BZ_DATA_DETAILS='1' BZ_DATA_PRINT_ALL_RHELS=1 MIN_RHEL_VERSION=8 MIN_LIMIT=1 MAX_LIMIT=2 SEARCH=',Apps QE,' DATA_FILE=./qe-owners.csv qe-owners-manager"
     echo ""
     echo "                      ^ Prints components in the group Apps QE, only 1-2 records. Print all RHELs and its data that are minimaly RHEL-8"
+    echo ""
+    echo "Edits:"
+    echo "        BHF_DEBUG=1 SKIP_NOT_ACTIVE_COMPONENTS=1 MIN_RHEL_VERSION=9 SEARCH=',Apps QE,' MAPPING_USE=1 MAPPING_FILE=mapping WRITE=./qe-owners.csv DATA_FILE=./qe-owners_backup.csv qe-owners-manager"
+    echo ""
+    echo "                      ^ This writes data with proper mapping and skips non active components and RHEL9 as a minimum. It also print debug informations."
     exit 0
 }
 
@@ -329,11 +339,11 @@ replace_component_record() {
 
     if [ -n "$USE_OLD_RPM_GROUP" ]; then
         rpm_groups="$( grep "^$component," <<< "$ownership_data" | cut -d"," -f 2,3 )"
-
     else
         rpm_groups=","
     fi
 
+    bhf_print_debug "commas num - ${#commas}"
     bhf_print_debug "rpm_groups - ${rpm_groups}"
     bhf_print_debug "line_number - $line_number"
     bhf_print_debug "suffix_data - $suffix_data"
@@ -342,7 +352,9 @@ replace_component_record() {
     if [ "${#commas}" -eq 6 ]; then
         new_record="${component},${new_string}${suffix_data}"
     else
-        rpm_groups="$( cut -d "," -f 2,3 <<< "$new_string" )"
+        if [ "${#commas}" -eq 5 ]; then
+           rpm_groups="$( cut -d "," -f 2,3 <<< "$new_string" )"
+        fi
         new_record="${component},${rpm_groups},${new_string}${suffix_data}"
     fi
     bhf_print_info "replaced string - $new_record"

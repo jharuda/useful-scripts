@@ -1,0 +1,8 @@
+RULE:ID=1;MAP_ET:COMPONENT=apache;ACTION:REPLACE_ET=0,Team QE,team-qe@redhat.com,Jara Zimmerman,jzimmerman@redhat.com
+
+
+RULE:ID=2;MAP_ET:Assigned team=My Team QE;ACTION:REPLACE_ET=1,New record Team QE,team-qe@redhat.com,Jara Zimmerman,jzimmerman@redhat.com
+
+
+
+
