@@ -89,30 +89,74 @@ help_print() {
     echo ""
     echo "Bugzilla data can be manipulated using:"
     echo "                                        BZ_DATA_COMPONENTS_GIT - Path to bugzilla components repository."
-    echo "                                                                 It is cloned somewhere in the filesystem"
+    echo "                                                                 It is cloned somewhere in the filesystem."
     echo "                                        BZ_DATA_IGNORE - Do not analyze component data (set to 1)"
     echo "                                        BZ_DATA_DETAILS - Print details about component from \`BZ data\`."
-    echo "                                        BZ_DATA_PRINT_ALL_RHELS - Print details all RHEL available versions files."
+    echo "                                        BZ_DATA_PRINT_ALL_RHELS - Print details all RHEL files that are active and in range."
     echo ""
-    echo "Set the following variable related to Mapping feature:"
-    echo "                                                       MAPPING_FILE - Path to mapping file"
-    echo "                                                       MAPPING_USE - Analyze mapping file and use it"
+    echo "Related to Mapping feature:"
+    echo "                            MAPPING_FILE - Path to mapping file"
+    echo "                            MAPPING_USE - Analyze mapping file and use it"
     echo ""
-    echo "Set the following variables:"
+    echo "IO:"
     echo "                             DATA_FILE - File where to search for data."
+    echo "                             WRITE - Output file where to save ET ownership changes (csv suffix)"
+    echo ""
+    echo "Show:"
+    echo "                             WHOLE_LINES - Print whole lines (set to 1)."
+    echo "                             NUMBER_OF_LINE - Print number of line (set to 1)."
+    echo "                             USE_OLD_RPM_GROUP - If RPM group and subgroup is used then keep it"
+    echo ""
+    echo "Filtering:"
     echo "                             MIN_LIMIT - The lowest number that we want to touch."
     echo "                             MAX_LIMIT - The highest number that we want to touch."
     echo "                             MIN_RHEL_VERSION - The lowest RHEL version to accept for data changes"
-    echo "                             NUMBER_OF_LINE - Print number of line (set to 1)."
-    echo "                             OUTPUT_FILE - File where to write changes."
-    echo "                             ONLY_COMPONETNS - Print only components without header and footer (set to 1)"
-    echo "                             USE_OLD_RPM_GROUP - If RPM group and subgroup is used then keep it"
-    echo "                             SEARCH - What are you searching for. Expects regex."
-    echo "                             WHOLE_LINES - Print whole lines (set to 1)."
-    echo "                             WRITE - Output file where to save ET ownership changes (csv suffix)"
-    echo "Strict checking:"
-    echo "                             ONLY_ACTIVE_COMPONENTS - Set to '1' to require component to be active"
     echo "                             SKIP_NOT_ACTIVE_COMPONENTS - Set to '1' to skip component that are inactive"
+    echo "                             SEARCH - What are you searching for. Expects regex."
+    echo "________________________________________________________________________________________________________"
+    echo ""
+    echo "Export the following variables:"
+    echo "                               \`export BZ_DATA_COMPONENTS_GIT=\` Your git with cloned bugzilla data. It is practical to put it into ~/.bashrc"
+    echo "Examples (SHOW data):"
+    echo ""
+    echo "        MIN_LIMIT=1 MAX_LIMIT=5 SEARCH=',Apps QE,' DATA_FILE=./qe-owners_backup.csv qe-owners-manager"
+    echo ""
+    echo "                      ^ Prints data only for group Apps QE, only 1-5 records."
+    echo ""
+    echo ""
+    echo "        SKIP_NOT_ACTIVE_COMPONENTS=1 MIN_LIMIT=1 MAX_LIMIT=5 SEARCH=',Apps QE,' DATA_FILE=./qe-owners.csv qe-owners-manager"
+    echo ""
+    echo "                      ^ Prints data only for group Apps QE, only 1-5 records. Skip not active components."
+    echo ""
+    echo ""
+    echo "        SKIP_NOT_ACTIVE_COMPONENTS=1 MIN_LIMIT=1 MAX_LIMIT=2 SEARCH=',Apps QE,' DATA_FILE=./qe-owners.csv qe-owners-manager 2>/dev/null"
+    echo ""
+    echo "                      ^ Prints data only for group Apps QE, only 1-2 records. Skip not active components. Print only the component names to stdout."
+    echo ""
+    echo ""
+    echo "        SKIP_NOT_ACTIVE_COMPONENTS=1 BZ_DATA_DETAILS=1 MIN_LIMIT=1 MAX_LIMIT=2 SEARCH=',Apps QE,' DATA_FILE=./qe-owners.csv qe-owners-manager 2>/dev/null"
+    echo ""
+    echo "                      ^ Prints data only for group Apps QE, only 1-2 records. Skip not active components. Print only the component names to stdout."
+    echo ""
+    echo ""
+    echo "        SKIP_NOT_ACTIVE_COMPONENTS=1 BZ_DATA_DETAILS=1 BZ_DATA_PRINT_ALL_RHELS=1 MIN_LIMIT=1 MAX_LIMIT=2 SEARCH=',Apps QE,' DATA_FILE=./qe-owners.csv qe-owners-manager 2>/dev/null"
+    echo ""
+    echo "                      ^ Prints data only for group Apps QE, only 1-2 records. Skip not active components, but print all RHELs. Print component names, RHEL versions and BZ data to stdout."
+    echo ""
+    echo ""
+    echo "        MIN_RHEL_VERSION=9 MIN_LIMIT=1 MAX_LIMIT=2 SEARCH=',Apps QE,' DATA_FILE=./qe-owners.csv qe-owners-manager"
+    echo ""
+    echo "                      ^ Print only components that are RHEL-9 or newer. It is valid only for first 2 records and Apps Group"
+    echo ""
+    echo ""
+    echo "        NUMBER_OF_LINE=1 SKIP_NOT_ACTIVE_COMPONENTS=1 MIN_LIMIT=1 MAX_LIMIT=2 SEARCH=',Apps QE,' DATA_FILE=./qe-owners.csv qe-owners-manager 2>/dev/null"
+    echo ""
+    echo "                      ^ Prints components with \`line number\` in the beginning followed with \`component name\` for group Apps QE, only 1-2 records."
+    echo ""
+    echo ""
+    echo "        BZ_DATA_DETAILS='1' BZ_DATA_PRINT_ALL_RHELS=1 MIN_RHEL_VERSION=8 MIN_LIMIT=1 MAX_LIMIT=2 SEARCH=',Apps QE,' DATA_FILE=./qe-owners.csv qe-owners-manager"
+    echo ""
+    echo "                      ^ Prints components in the group Apps QE, only 1-2 records. Print all RHELs and its data that are minimaly RHEL-8"
     exit 0
 }
 
@@ -142,9 +186,9 @@ args_check() {
         fi
     fi
 
-    if [ -n "$ONLY_COMPONETNS" ]; then
-        if [ "$BZ_DATA_DETAILS" ] || [ "$BZ_DATA_PRINT_ALL_RHELS" ]; then
-            bhf_error_exit "The variable\`ONLY_COMPONETNS\` set while \`BZ_DATA_DETAILS\` or \`BZ_DATA_PRINT_ALL_RHELS\` set."
+    if [ -n "$ONLY_COMPONENTS" ]; then
+        if [ -n "$BZ_DATA_DETAILS" ] || [ -n "$BZ_DATA_PRINT_ALL_RHELS" ] || [ -n "$WRITE" ] || [ -n "$MAPPING_USE" ]; then
+            bhf_error_exit "The variable \`ONLY_COMPONENTS\` set while \`BZ_DATA_DETAILS\` or \`BZ_DATA_PRINT_ALL_RHELS\` or \`WRITE\` or \`MAPPING_USE\` set."
         fi
     fi
     if [ "$MIN_LIMIT" -ge "1" ] && [ "$MIN_LIMIT" -le "${#dict_components[*]}" ]; then
@@ -308,31 +352,53 @@ replace_component_record() {
 }
 
 
+print_delimiter() {
+    delimiter_string="=============================="
+    if [ -n "$BZ_DATA_DETAILS" ]; then
+        echo "$delimiter_string"
+    else
+        echo "$delimiter_string" 1>&2
+    fi
+}
+
+
 print_rhel_header() {
-    echo "------------------------------"
-    echo "            $rhel_v"
-    echo "------------------------------"
+    local -r rhel_ver="$1"
+    if [ -n "$BZ_DATA_DETAILS" ]; then
+        echo "------------------------------"
+        echo "            $rhel_ver"
+        echo "------------------------------"
+    else
+        echo "------------------------------" 1>&2
+        echo "            $rhel_ver" 1>&2
+        echo "------------------------------" 1>&2
+    fi
+}
+
+
+print_bz_data_details() {
+    [ -n "$BZ_DATA_DETAILS" ] && cat "$BZ_DATA_COMPONENTS_GIT/$1/$component"
 }
 
 
 print_all_rhels_bz_data() {
     bhf_print_info "Possible RHEL versions calculated as range of the newest to the oldest:"
     echo "$arr_rhel_versions" 1>&2
+    print_delimiter
 }
+
 
 check_active_component() {
     local -r bz_component_path="$1"
     bz_data_field_activate="$( get_bz_data_field "$bz_component_path" "$BZ_DATA_FIELD_ACTIVE" )"
     if [ $? -eq 0 ]; then
         if [[ "$bz_data_field_activate" != "1" ]]; then
-            [ -z "$SKIP_NOT_ACTIVE_COMPONENTS" ] && bhf_print_warning "${BZ_DATA_FIELD_ACTIVE} not enabled in component file."
-            [ -n "$ONLY_ACTIVE_COMPONENTS" ] && bhf_error_exit "ONLY_ACTIVE_COMPONENTS variable set"
-            [ -n "$SKIP_NOT_ACTIVE_COMPONENTS" ] && bhf_print_warning "${BZ_DATA_FIELD_ACTIVE} not enabled in component file. Skipping" && return 1
+            bhf_print_warning "${BZ_DATA_FIELD_ACTIVE} field not enabled in component file for the component $component in this iteration ($rhel_v)."
+            [ -n "$SKIP_NOT_ACTIVE_COMPONENTS" ] && bhf_print_warning "Skipping the component \`$component\` in this iteration ($rhel_v)" && return 1
         fi
     else
-        [ -z "$SKIP_NOT_ACTIVE_COMPONENTS" ] && bhf_print_warning "${BZ_DATA_FIELD_ACTIVE} not found in the component file."
-        [ -n "$ONLY_ACTIVE_COMPONENTS" ] && bhf_error_exit "ONLY_ACTIVE_COMPONENTS variable set"
-        [ -n "$SKIP_NOT_ACTIVE_COMPONENTS" ] && bhf_print_warning "${BZ_DATA_FIELD_ACTIVE} not enabled in component file. Skipping" && return 1
+        bhf_print_warning "${BZ_DATA_FIELD_ACTIVE} field not found in the component file for the component $component in this iteration ($rhel_v)."
+        [ -n "$SKIP_NOT_ACTIVE_COMPONENTS" ] && bhf_print_warning "Skipping the component \`$components\` in this iterationi ($rhel_v)" && return 1
     fi
     return 0
 }
@@ -360,12 +426,95 @@ compare_rhel_versions() {
     local -r rhel_cur="$( echo $1 | sed 's/RHEL//' )"
     local -r rhel_acpt="$( echo $2 | sed 's/RHEL//' )"
     if [ "$rhel_cur" -ge "$rhel_acpt" ]; then
-        bhf_print_debug "Current RHEL ${rhel_cur} is accepted as minimal supported RHEL"
+        bhf_print_debug "Current RHEL ${rhel_cur} is accepted as minimal supported RHEL for the component $componet"
         return 0
     else
-        bhf_print_warning "Current RHEL ${rhel_cur} is not accepted as minimal supported RHEL"
+        bhf_print_warning "Current RHEL ${rhel_cur} is not accepted as minimal supported RHEL for the component $component"
         return 1
     fi
+}
+
+
+apply_rule() {
+    bz_data_field_key="$( mapper_parse "$rule_id" "$MAPPER_DATA_FIELD_KEY" )"
+    bz_data_field_value="$( mapper_parse "$rule_id" "$MAPPER_DATA_FIELD_VALUE" )"
+    if [[ "$bz_data_field_key" == "COMPONENT" ]]; then
+        if [[ "$component" =~ "$bz_data_field_value" ]]; then
+            bz_data_field_found=1
+            bhf_print_debug "Selected component '$component'"
+            update_record "$rule_id"
+        else
+            bhf_print_debug "'${bz_data_field_key}' selected in the rule, but it has different value '${bz_data_field_value}' than component. Skipping."
+        fi
+    else
+        bz_data_field="$( get_bz_data_field "$bz_component_path" "$bz_data_field_key" )"
+        if [ $? -eq 0 ]; then
+            if [[ "$bz_data_field" == "$bz_data_field_value" ]]; then
+                 bz_data_field_found=1
+                 bhf_print_debug "Selected field '${bz_data_field_key}' from BZ data is '${bz_data_field}'"
+                 update_record "$rule_id"
+            else
+                bhf_print_debug "'${bz_data_field_key}' found, but it has different value '${bz_data_field_value}'. Skipping."
+            fi
+        else
+            bhf_print_debug "'${bz_data_field_key}' not found in the component file for value '${bz_data_field_value}'. Skipping."
+        fi
+    fi
+}
+
+
+validate_rhel_version() {
+    # It alos prints component name
+    is_valid_ver=""
+    if [ -n "$MIN_RHEL_VERSION" ]; then
+        compare_rhel_versions "$rhel_v" "$MIN_RHEL_VERSION" && is_valid_ver="1"
+    else
+        is_valid_ver="1"
+    fi
+
+    if [ -n "$is_valid_ver" ]; then
+        # I redirect to sderr to not print the Warnings this iteration. It will be printed later in the `main` function
+        [ -z "$component_name_printed" ] && check_active_component "$bz_component_path" 2>/dev/null && echo "$line" && bhf_print_success "Component ($component) valid based on current filtering criteria on ${rhel_v}" && component_name_printed=1
+        return 0
+    else
+        return 1
+    fi
+}
+
+
+print_active_component_data_v2() {
+    # @return 1 if we need to save the last RHEL version because we need to print it the next iteration of `rhel_v`.
+    if check_active_component "$bz_component_path"; then
+        if [ -n "$previous_rhel_version" ]; then
+            print_rhel_header "$previous_rhel_version"
+            print_bz_data_details "$previous_rhel_version"
+            previous_rhel_version=""
+            print_rhel_header "$rhel_v"
+            print_bz_data_details "$rhel_v"
+        else
+            print_rhel_header "$rhel_v"
+            print_bz_data_details "$rhel_v"
+        fi
+    else
+        return 1
+    fi
+    return 0
+}
+
+print_active_component_data() {
+    # @return 1 if we need to save the last RHEL version because we need to print it the next iteration of `rhel_v`.
+    if check_active_component "$bz_component_path"; then
+        print_rhel_header "$rhel_v"
+        print_bz_data_details "$rhel_v"
+        return 0
+    else
+        return 1
+    fi
+}
+
+
+is_details_print_set() {
+    [ -n "$BZ_DATA_PRINT_ALL_RHELS" ] || [ -n "$BZ_DATA_DETAILS" ] || [ -n "$SKIP_NOT_ACTIVE_COMPONENTS" ]
 }
 
 
@@ -392,7 +541,6 @@ main() {
     declare -a arr_rhel_versions="$( rhel_versions_from_bz_data )"
     print_all_rhels_bz_data
 
-    #for component in "${!dict_components[@]}"; do
     for component in "${arr_components[@]}"; do
         line="${dict_components[$component]}"
         [ -z "$NUMBER_OF_LINE" ] && line="$( cut -d ":" -f2 <<< $line )"
@@ -403,69 +551,46 @@ main() {
         [ "$counter" -gt "$max_limit" ] && break
 
         # There is the condition because first line is supposed to be formated to not print on first line
-        if [ -z "$ONLY_COMPONETNS" ]; then
-             [ "$counter" -ne "1" ] && echo ""
-             echo "=============================="
-        fi
+        [ "$counter" -ne "1" ] && echo "" 1>&2
+        print_delimiter
 
         # If set, then BZ data found in the BZ data components git
-        bz_data_found=""
-        echo "$line"
-        [ -n "$ONLY_COMPONETNS" ] && continue
+        ! is_details_print_set && [ -z "$SKIP_NOT_ACTIVE_COMPONENTS" ] && [ -z "$MIN_RHEL_VERSION" ] && echo "$line" && continue
         rhel_v_cnt=0
+        are_bz_data_found=""
+        component_name_printed=""
+        previous_rhel_version=""
         for rhel_v in ${arr_rhel_versions[@]}; do
             ((rhel_v_cnt++))
             bz_component_path="$BZ_DATA_COMPONENTS_GIT/$rhel_v/$component"
             if [ -f "$bz_component_path" ]; then
-                bhf_print_debug "${rhel_v} has records in \`Bugzilla data/components\` repository"
-                if [ -n "$MIN_RHEL_VERSION" ]; then
-                    compare_rhel_versions "$rhel_v" "$MIN_RHEL_VERSION" || break
+                bhf_print_debug "${rhel_v} has records in \`Bugzilla data/components\` repository for $component"
+                validate_rhel_version || break
+
+                are_bz_data_found=1
+
+                if is_details_print_set; then
+                    print_active_component_data || continue
                 fi
-                bz_data_found=1
-                print_rhel_header
-                [ -n "$BZ_DATA_DETAILS" ] && cat "$BZ_DATA_COMPONENTS_GIT/$rhel_v/$component"
-                check_active_component "$bz_component_path" || continue
 
                 bz_data_field_found=""
                 for rule_id in "${!mapping_rules[@]}"; do
-                    bz_data_field_key="$( mapper_parse "$rule_id" "$MAPPER_DATA_FIELD_KEY" )"
-                    bz_data_field_value="$( mapper_parse "$rule_id" "$MAPPER_DATA_FIELD_VALUE" )"
-                    if [[ "$bz_data_field_key" == "COMPONENT" ]]; then
-                        if [[ "$component" =~ "$bz_data_field_value" ]]; then
-                            bz_data_field_found=1
-                            bhf_print_debug "Selected component '$component'"
-                            update_record "$rule_id"
-                        else
-                            bhf_print_debug "'${bz_data_field_key}' selected in the rule, but it has different value '${bz_data_field_value}' than component. Skipping."
-                        fi
-                    else
-                        bz_data_field="$( get_bz_data_field "$bz_component_path" "$bz_data_field_key" )"
-                        if [ $? -eq 0 ]; then
-                            if [[ "$bz_data_field" == "$bz_data_field_value" ]]; then
-                                 bz_data_field_found=1
-                                 bhf_print_debug "Selected field '${bz_data_field_key}' from BZ data is '${bz_data_field}'"
-                                 update_record "$rule_id"
-                            else
-                                bhf_print_debug "'${bz_data_field_key}' found, but it has different value '${bz_data_field_value}'. Skipping."
-                            fi
-                        else
-                            bhf_print_debug "'${bz_data_field_key}' not found in the component file for value '${bz_data_field_value}'. Skipping."
-                        fi
-                    fi
-
+                    apply_rule
                     [ -n "$bz_data_field_found" ] && break
                 done 
 
-                [ -z "$bz_data_field_found" ] && bhf_print_warning "No rules found for this BZ component file/component"
+                [ -z "$bz_data_field_found" ] && [ -n "$MAPPING_USE" ] && bhf_print_warning "No rules found for this BZ component file/component"
                 [ "$rhel_v_cnt" -eq "${#arr_rhel_versions[*]}" ] && echo ""
                 [ -z "$BZ_DATA_PRINT_ALL_RHELS" ] && break
             fi
         done
-        [ -z "$bz_data_found" ] && bhf_print_warning "No valid BZ data found for this component. Skipping this component."
-        echo "=============================="
+        [ -z "$are_bz_data_found" ] && bhf_print_warning "No valid BZ data found for this component. Skipping this component ($component)."
+        print_delimiter
     done
+    print_delimiter
     write_ownership "$ownership_data"
 }
+
 
 [[ "$@" =~ "--help" ]] && help_print
 main
